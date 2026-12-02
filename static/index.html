@@ -58,9 +58,48 @@ td.c{width:28px;max-width:28px}
 .star.on{color:#e0a82e}
 .star:hover{color:#e0a82e}
 td.s,th.s{width:34px;max-width:34px;padding:5px 2px;text-align:center;overflow:visible}
-#favBtn{width:100%;text-align:left;display:flex;align-items:center;gap:8px;font-weight:600}
-#favBtn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
-#favBtn .n{margin-left:auto;color:var(--muted);font-weight:400;font-size:12px}
+.toggle{width:100%;text-align:left;display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:6px}
+.toggle.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.toggle .n{margin-left:auto;color:var(--muted);font-weight:400;font-size:12px}
+.scroll{max-height:210px;overflow:auto}
+td.st{color:var(--accent);font-size:13px}
+.best{font-size:11px;font-weight:600;color:var(--hi);border:1px solid var(--hi);border-radius:8px;padding:0 5px;margin-left:4px}
+.series{font-size:13px;margin:-8px 0 10px}.series a{color:var(--accent);cursor:pointer}
+.edited{font-size:11px;color:var(--mid);border:1px solid var(--mid);border-radius:8px;padding:0 5px;margin-left:6px;vertical-align:middle;font-weight:400}
+.seg{display:flex;gap:0;margin-bottom:6px}.seg button{flex:1;border-radius:0;padding:4px 6px;font-size:12px}
+.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}.seg button+button{border-left:0}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600;border-color:var(--accent)}
+.rate span{cursor:pointer;color:var(--line);font-size:18px;user-select:none}.rate span.on{color:#e0a82e}
+textarea{width:100%;min-height:54px;resize:vertical;font:inherit;font-size:13px;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin-top:4px}
+.copy{display:flex;gap:6px;align-items:center;font-size:12px;padding:4px;border-radius:5px;cursor:pointer;white-space:nowrap;overflow:hidden}
+.copy:hover{background:var(--sel)}.copy.me{background:var(--accent-soft)}
+.copy .f{overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+#reader{width:96vw;height:94vh;max-width:none;max-height:none;padding:0;flex-direction:column;overflow:hidden}
+#reader[open]{display:flex}#reader:focus{outline:none}
+.rbar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.rbar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.rbar select{max-width:34%;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px}
+.rbar input{width:56px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px}
+#rBody{flex:1;min-height:0;display:flex;overflow:hidden;background:var(--bg)}
+#rBody iframe{flex:1;border:0;width:100%;height:100%;background:#fbfaf7}
+@media (prefers-color-scheme:dark){#rBody iframe{background:#1f201f}}
+#rBody .pg{flex:1;overflow:auto;text-align:center;padding:12px}
+#rBody .pg img{max-width:100%;box-shadow:0 1px 6px #0003;background:#fff}
+#rBody pre{flex:1;overflow:auto;margin:0;padding:16px 20px;white-space:pre-wrap;font:13px/1.55 ui-monospace,monospace;border-left:1px solid var(--line);background:var(--panel)}
+#rBody .msg{margin:auto;color:var(--muted)}
+#stats{width:min(760px,94vw)}
+#stats .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;max-height:70vh;overflow:auto;margin:10px 0}
+#stats h4{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.bar{display:grid;grid-template-columns:120px 1fr 44px;gap:8px;align-items:center;font-size:12px;margin:2px 0}
+.bar .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .n{text-align:right;color:var(--muted)}
+.bar .t{background:var(--bg);border-radius:4px;height:10px;overflow:hidden}.bar .t i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.bar.click{cursor:pointer}.bar.click:hover .l{color:var(--accent)}
+.hist{display:flex;align-items:flex-end;gap:3px;height:110px}.hist div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:10px;color:var(--muted)}
+.hist i{display:block;width:100%;border-radius:3px 3px 0 0;min-height:1px}
+.kpis{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}.kpi{flex:1;min-width:110px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.kpi b{display:block;font-size:18px}.kpi span{font-size:12px;color:var(--muted)}
+form.meta{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;align-items:center;margin:10px 0}
+form.meta label{color:var(--muted);font-size:13px}form.meta .was{grid-column:2;font-size:11px;color:var(--mid);margin-top:-4px}
 #detail h2 .star{font-size:22px;float:right;margin-left:8px}
 #cover{width:100%;max-height:300px;object-fit:contain;border-radius:6px;background:var(--bg);margin-bottom:10px}
 #detail h2{font-size:17px;margin:0 0 2px}
@@ -68,7 +107,7 @@ td.s,th.s{width:34px;max-width:34px;padding:5px 2px;text-align:center;overflow:v
 dl{display:grid;grid-template-columns:90px 1fr;gap:4px 8px;font-size:13px;margin:12px 0}
 dt{color:var(--muted)}dd{margin:0;word-break:break-word}
 .desc{font-size:13px;color:var(--muted);max-height:180px;overflow:auto;border-top:1px solid var(--line);padding-top:8px}
-.actions{display:flex;gap:6px;margin:10px 0}
+.actions{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}.actions button{white-space:nowrap}
 .empty{color:var(--muted);text-align:center;margin-top:40%}
 #more{margin:10px auto;display:block}
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);width:min(560px,92vw);padding:16px}
@@ -92,15 +131,20 @@ kbd{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px;
   <h1>📚 Kitaplık <small id="ver" style="font-weight:400;font-size:11px;color:var(--muted)"></small></h1>
   <span id="rootPath">Klasör seçilmedi</span>
   <span id="progress"></span>
+  <button id="btnStats" title="Görünümdeki kitapların istatistikleri">İstatistik</button>
+  <button id="btnExport" title="Kataloğu CSV ya da JSON olarak kaydet">Dışa aktar</button>
   <button id="btnScan" title="Değişen dosyaları yeniden tara">Yeniden tara</button>
   <button id="btnRoot" class="primary">Klasör seç</button>
 </header>
 <main>
   <aside>
     <div class="sec"><input id="q" type="search" placeholder="Ara: başlık, yazar, yayınevi…"></div>
-    <div class="sec"><button id="favBtn"><span class="star on">★</span> Favorilerim <span class="n" id="favN">0</span></button></div>
+    <div class="sec"><button id="favBtn" class="toggle"><span class="star on">★</span> Favorilerim <span class="n" id="favN">0</span></button>
+      <button id="dupBtn" class="toggle" title="Aynı kitabın birden fazla dosyası"><span>⧉</span> Kopyalar <span class="n" id="dupN">0</span></button></div>
+    <div class="sec"><h3>Okuma durumu <a data-clear="status">temizle</a></h3><div id="fStatus"></div></div>
     <div class="sec"><h3>Klasör <a data-clear="folder">temizle</a></h3><div id="fFolder"></div></div>
     <div class="sec"><h3>Etiket <span><a id="tagManage">yönet</a> · <a data-clear="tags">temizle</a></span></h3><div id="fTags"></div></div>
+    <div class="sec"><h3>Seri <a data-clear="series">temizle</a></h3><div id="fSeries" class="scroll"></div></div>
     <div class="sec"><h3>Kalite puanı</h3>
       <div class="range"><input id="smin" type="text" inputmode="numeric" value="0"> – <input id="smax" type="text" inputmode="numeric" value="100"></div>
       <div id="fScore" style="margin-top:6px"></div></div>
@@ -112,11 +156,12 @@ kbd{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px;
       <span id="count"></span>
       <div id="bulk"><b id="selCount"></b> seçili ·
         <input id="bulkTag" type="text" placeholder="etiket ekle/çıkar" list="tagNames">
-        <button id="bulkAdd">Ekle</button><button id="bulkRemove">Çıkar</button><button id="bulkFav">★ Favorile</button><button id="bulkClear">Seçimi bırak</button></div>
-      <span style="margin-left:auto"><kbd>↑↓</kbd> gez · <kbd>Enter</kbd> aç · <kbd>Space</kbd> seç · <kbd>F</kbd> favori</span>
+        <button id="bulkAdd">Ekle</button><button id="bulkRemove">Çıkar</button><button id="bulkFav">★ Favorile</button>
+        <select id="bulkStatus"><option value="">Durum…</option><option value="todo">○ Okunacak</option><option value="reading">◐ Okunuyor</option><option value="done">● Bitti</option><option value="clear">Durumu kaldır</option></select><button id="bulkClear">Seçimi bırak</button></div>
+      <span style="margin-left:auto"><kbd>↑↓</kbd> gez · <kbd>Enter</kbd> aç · <kbd>Space</kbd> seç · <kbd>F</kbd> favori · <kbd>P</kbd> önizle</span>
     </div>
     <div id="tableWrap"><table>
-      <thead><tr><th class="c"><input type="checkbox" id="selAll"></th><th data-k="fav" class="s" title="Favori">★</th>
+      <thead><tr><th class="c"><input type="checkbox" id="selAll"></th><th data-k="fav" class="s" title="Favori">★</th><th data-k="status" class="s" title="Okuma durumu">◔</th>
         <th data-k="title">Başlık</th><th data-k="author">Yazar</th><th data-k="folder">Klasör</th>
         <th data-k="ext" style="width:60px">Biçim</th><th data-k="score" style="width:62px">Puan</th>
         <th data-k="size" style="width:74px">Boyut</th><th data-k="tags">Etiketler</th></tr></thead>
@@ -126,6 +171,31 @@ kbd{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px;
   <section id="detail"><p class="empty">Bir kitap seç</p></section>
 </main>
 <datalist id="tagNames"></datalist>
+
+<dialog id="reader" tabindex="-1"></dialog>
+
+<dialog id="metaDlg">
+  <b>Künyeyi düzelt</b>
+  <div class="hint">Değişiklikler yalnızca Kitaplık'ta saklanır, kitap dosyasına yazılmaz. Alanı dosyadaki değere geri getirirsen düzeltme kalkar.</div>
+  <form class="meta" id="metaForm" onsubmit="return false"></form>
+  <div class="row" style="justify-content:flex-end"><button id="mReset">Hepsini dosyadakine döndür</button><button id="mCancel">Vazgeç</button><button id="mSave" class="primary">Kaydet</button></div>
+</dialog>
+
+<dialog id="stats">
+  <div class="row"><b>İstatistik</b><span class="hint" id="stScope"></span><button id="stClose" style="margin-left:auto">Kapat</button></div>
+  <div class="grid" id="stBody"></div>
+</dialog>
+
+<dialog id="exportDlg">
+  <b>Kataloğu dışa aktar</b>
+  <div style="margin:12px 0;display:grid;gap:8px">
+    <label><input type="radio" name="exScope" value="view" checked> Görünen kitaplar (<span id="exViewN"></span>)</label>
+    <label><input type="radio" name="exScope" value="all"> Tüm kitaplık (<span id="exAllN"></span>)</label>
+    <label>Biçim: <select id="exFmt"><option value="csv">CSV (Excel, LibreOffice)</option><option value="json">JSON</option></select></label>
+  </div>
+  <div id="exResult" class="hint" style="word-break:break-all"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:10px"><button id="exReveal" style="display:none">Klasörde göster</button><button id="exClose">Kapat</button><button id="exGo" class="primary">Dışa aktar</button></div>
+</dialog>
 
 <dialog id="dlg">
   <b>Kitap klasörünü seç</b>
@@ -150,10 +220,20 @@ const fold = s => String(s ?? '').toLocaleLowerCase('tr').normalize('NFD').repla
 const sizeFmt = b => b > 1048576 ? (b/1048576).toFixed(1)+' MB' : Math.max(1, Math.round(b/1024))+' KB';
 const band = s => s >= 70 ? 'hi' : s >= 40 ? 'mid' : 'lo';
 const PAGE = 300;
+const STATUS = {todo: ['Okunacak', '○'], reading: ['Okunuyor', '◐'], done: ['Bitti', '●']};
+const PREVIEW = ['epub', 'pdf', 'txt'];
+const LANG = {tr:'Türkçe', tur:'Türkçe', en:'İngilizce', eng:'İngilizce', de:'Almanca', ger:'Almanca', deu:'Almanca', fr:'Fransızca', fre:'Fransızca', fra:'Fransızca',
+  ru:'Rusça', rus:'Rusça', ar:'Arapça', ara:'Arapça', es:'İspanyolca', spa:'İspanyolca', it:'İtalyanca', ita:'İtalyanca', fa:'Farsça', per:'Farsça', fas:'Farsça', ja:'Japonca', jpn:'Japonca'};
+const langName = l => { const k = String(l || '').toLowerCase().split(/[-_]/)[0].trim(); return k && k !== 'und' ? (LANG[k] || k) : '(bilinmiyor)'; };
+const num = x => x == null || x === '' ? '' : String(+x);
+// kopya tespiti: ayraçlar ve noktalama atılır, yazar adlarındaki sözcük sırası önemsenmez
+const norm = s => fold(s).replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const EXT_RANK = {epub: 5, azw3: 4, mobi: 3, fb2: 3, pdf: 2, djvu: 1};
+const better = (a, b) => (b.score - a.score) || ((EXT_RANK[b.ext] || 0) - (EXT_RANK[a.ext] || 0)) || ((b.chars || 0) - (a.chars || 0)) || (b.size - a.size);
 
 let files = [], view = [], shown = PAGE, cur = null, selected = new Set();
 const saved = (() => { try { return JSON.parse(localStorage.getItem('kitaplik.ui')) || {} } catch { return {} } })();
-const F = Object.assign({q:'', fav:false, folder:null, tags:[], ext:[], notes:[], smin:0, smax:100, sort:'title', dir:1}, saved);
+const F = Object.assign({q:'', fav:false, dups:false, folder:null, tags:[], status:[], series:null, ext:[], notes:[], smin:0, smax:100, sort:'title', dir:1}, saved);
 const persist = () => { try { localStorage.setItem('kitaplik.ui', JSON.stringify(F)) } catch {} };
 
 async function load() {
@@ -163,14 +243,37 @@ async function load() {
     f.folder = parts.slice(0, -1).join('/');
     f.top = parts.length > 1 ? parts[0] : '(kök)';
     f.second = parts.length > 2 ? parts[0] + '/' + parts[1] : null;
-    f._s = fold([f.title, f.author, f.publisher, f.subjects, f.path, f.tags.join(' ')].join(' '));
+    index(f);
   }
+  findDups();
   if (cur) cur = files.find(f => f.path === cur.path) || null;
   render();
 }
 
+const index = f => { f._s = fold([f.title, f.author, f.series, f.publisher, f.subjects, f.path, f.memo, f.tags.join(' ')].join(' ')); };
+
+function findDups() {
+  // aynı yazar+başlık ya da aynı biçim+boyut: birleşim-bul ile gruplanır
+  const parent = files.map((_, i) => i), seen = new Map();
+  const find = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
+  files.forEach((f, i) => {
+    const t = norm(f.title), keys = f.size ? ['s:' + f.ext + ':' + f.size] : [];
+    if (t.length > 1) keys.push('t:' + norm(f.author).split(' ').sort().join(' ') + '|' + t);
+    for (const k of keys) { if (seen.has(k)) parent[find(i)] = find(seen.get(k)); else seen.set(k, i); }
+  });
+  const groups = new Map();
+  files.forEach((f, i) => { const r = find(i); groups.has(r) ? groups.get(r).push(f) : groups.set(r, [f]); f.dup = null; f.dupBest = false; });
+  for (const g of groups.values()) if (g.length > 1) {
+    g.sort(better); g[0].dupBest = true;
+    for (const f of g) f.dup = g;
+  }
+}
+
 function matches(f, skip) {
   if (skip !== 'fav' && F.fav && !f.fav) return false;
+  if (skip !== 'dups' && F.dups && !f.dup) return false;
+  if (skip !== 'status' && F.status.length && !F.status.includes(f.status || '∅')) return false;
+  if (skip !== 'series' && F.series && f.series !== F.series) return false;
   if (F.q && !fold(F.q).split(/\s+/).every(w => f._s.includes(w))) return false;
   if (skip !== 'folder' && F.folder && !(f.folder === F.folder || f.folder.startsWith(F.folder + '/'))) return false;
   if (skip !== 'tags' && F.tags.length && !F.tags.every(t => t === '∅' ? !f.tags.length : f.tags.includes(t))) return false;
@@ -199,6 +302,11 @@ function count(list, fn) { const m = new Map(); for (const f of list) for (const
 function renderFacets() {
   $('#favBtn').classList.toggle('on', F.fav);
   $('#favN').textContent = files.filter(f => f.fav && matches(f, 'fav')).length;
+  $('#dupBtn').classList.toggle('on', F.dups);
+  $('#dupN').textContent = files.filter(f => f.dup && matches(f, 'dups')).length;
+  const bySt = count(files.filter(f => matches(f, 'status')), f => f.status || '∅');
+  facet($('#fStatus'), 'status', [...Object.entries(STATUS).map(([k, [l, i]]) => [k, i + ' ' + l, bySt.get(k) || 0]), ['∅', '(durum yok)', bySt.get('∅') || 0]], true);
+  facet($('#fSeries'), 'series', [...count(files.filter(f => matches(f, 'series')), f => f.series)].sort((a, b) => a[0].localeCompare(b[0], 'tr')).map(([s, n]) => [s, s, n]), false);
   const byFolder = files.filter(f => matches(f, 'folder'));
   const tops = count(byFolder, f => f.top), seconds = count(byFolder, f => f.second);
   const folderEntries = [];
@@ -229,15 +337,20 @@ function renderFacets() {
 
 function renderTable() {
   view = files.filter(f => matches(f));
-  const k = F.sort, d = F.dir;
-  view.sort((a, b) => { const val = o => k === 'tags' ? o.tags.join() : k === 'fav' ? +o.fav : o[k], x = val(a), y = val(b);
+  const k = F.sort, d = F.dir, ST = {'': 0, todo: 1, reading: 2, done: 3};
+  view.sort((a, b) => { const val = o => k === 'tags' ? o.tags.join() : k === 'fav' ? +o.fav : k === 'status' ? ST[o.status] || 0 : o[k], x = val(a), y = val(b);
     return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'tr')) * d; });
+  // seri seçiliyse seri sırası, kopyalar açıksa grup içinde en iyi dosya önce
+  if (F.series) view.sort((a, b) => (a.series_index ?? 1e9) - (b.series_index ?? 1e9));
+  else if (F.dups) { const gi = new Map(); view.forEach(f => gi.has(f.dup) || gi.set(f.dup, gi.size));
+    view.sort((a, b) => (gi.get(a.dup) - gi.get(b.dup)) || better(a, b)); }
   document.querySelectorAll('th[data-k]').forEach(th => { th.classList.toggle('sorted', th.dataset.k === k);
     th.textContent = th.textContent.replace(/ [▲▼]$/, '') + (th.dataset.k === k ? (d > 0 ? ' ▲' : ' ▼') : ''); });
   $('#rows').innerHTML = view.slice(0, shown).map((f, i) => `<tr data-i="${i}" class="${cur && cur.path === f.path ? 'cur' : ''}">
     <td class="c"><input type="checkbox" ${selected.has(f.path) ? 'checked' : ''}></td>
     <td class="s"><span class="star ${f.fav ? 'on' : ''}" title="Favori">${f.fav ? '★' : '☆'}</span></td>
-    <td title="${esc(f.title)}">${esc(f.title)}</td><td title="${esc(f.author)}">${esc(f.author)}</td>
+    <td class="s st" title="${f.status ? STATUS[f.status][0] : ''}">${f.status ? STATUS[f.status][1] : ''}</td>
+    <td title="${esc(f.title)}">${F.series && f.series_index != null ? `<span style="color:var(--muted)">#${num(f.series_index)}</span> ` : ''}${esc(f.title)}${F.dups && f.dupBest ? '<span class="best">en iyi</span>' : ''}</td><td title="${esc(f.author)}">${esc(f.author)}</td>
     <td title="${esc(f.folder)}" style="color:var(--muted)">${esc(f.folder)}</td>
     <td class="fmt">${esc(f.ext)}</td><td><span class="badge b-${band(f.score)}" title="${esc(f.notes)}">${f.score}</span></td>
     <td style="color:var(--muted)">${sizeFmt(f.size)}</td><td>${f.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</td></tr>`).join('');
@@ -251,17 +364,38 @@ function renderDetail() {
   const el = $('#detail');
   if (!cur) { el.innerHTML = '<p class="empty">Bir kitap seç</p>'; return; }
   const f = cur, row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
+  // yeniden çizim sırasında yazılmakta olan not kaybolmasın
+  const old = $('#dMemo'), keep = old && old.dataset.p === f.path && old.value !== f.memo ? {v: old.value, focus: document.activeElement === old} : null;
   el.innerHTML = `${f.ext === 'epub' ? `<img id="cover" src="/api/cover?t=${encodeURIComponent(TOKEN)}&path=${encodeURIComponent(f.path)}" onerror="this.remove()">` : ''}
-    <h2><span class="star ${f.fav ? 'on' : ''}" id="dFav" title="Favorilere ekle/çıkar (F)">${f.fav ? '★' : '☆'}</span>${esc(f.title)}</h2><div class="author">${esc(f.author) || '<i>yazar bilinmiyor</i>'}</div>
-    <div class="actions"><button class="primary" id="dOpen">Aç</button><button id="dReveal">Klasörde göster</button></div>
+    <h2><span class="star ${f.fav ? 'on' : ''}" id="dFav" title="Favorilere ekle/çıkar (F)">${f.fav ? '★' : '☆'}</span>${esc(f.title)}${Object.keys(f.edited).length
+      ? `<span class="edited" title="${esc('Düzeltilen alanlar: ' + Object.keys(f.edited).join(', '))}">düzeltildi</span>` : ''}</h2><div class="author">${esc(f.author) || '<i>yazar bilinmiyor</i>'}</div>
+    ${f.series ? `<div class="series">Seri: <a id="dSeries" title="Serinin tüm kitapları">${esc(f.series)}${f.series_index != null ? ' #' + num(f.series_index) : ''}</a></div>` : ''}
+    <div class="actions">${PREVIEW.includes(f.ext) ? '<button class="primary" id="dPrev" title="Önizle (P)">Önizle</button><button id="dOpen">Aç</button>' : '<button class="primary" id="dOpen">Aç</button>'}
+      <button id="dReveal">Klasörde göster</button><button id="dEdit" title="Yazar, başlık, seri… düzelt">Düzelt</button></div>
     <div><span class="badge b-${band(f.score)}">${f.score}</span> <span style="color:var(--muted);font-size:13px">${esc(f.notes) || 'sorun bulunmadı'}</span></div>
     <dl>${row('Biçim', f.ext.toUpperCase())}${row('Boyut', sizeFmt(f.size))}${row('Yayınevi', f.publisher)}${row('Dil', f.language)}${row('Yıl', f.year)}
       ${row('Sayfa', f.pages || '')}${row('Metin', f.chars ? f.chars.toLocaleString('tr') + ' karakter' : '')}${row('İçindekiler', f.toc ? f.toc + ' başlık' : '')}
       ${row('Konular', f.subjects)}${row('Dosya', f.path)}</dl>
+    <div class="sec"><h3>Okuma</h3>
+      <div class="seg" id="dStatus">${Object.entries(STATUS).map(([k, [l, i]]) => `<button data-s="${k}" class="${f.status === k ? 'on' : ''}">${i} ${l}</button>`).join('')}</div>
+      <div class="rate" id="dRate" title="Puanın (aynı yıldıza tıklarsan silinir)">${[1, 2, 3, 4, 5].map(n => `<span data-r="${n}" class="${n <= f.rating ? 'on' : ''}">★</span>`).join('')}</div>
+      <textarea id="dMemo" data-p="${esc(f.path)}" placeholder="kısa not…">${esc(f.memo)}</textarea></div>
+    ${f.dup ? `<div class="sec"><h3>Kopyalar (${f.dup.length})</h3><div id="dCopies">${f.dup.map(g => `<div class="copy ${g === f ? 'me' : ''}" data-p="${esc(g.path)}" title="${esc(g.path)}">
+      <span class="badge b-${band(g.score)}">${g.score}</span><span class="fmt">${esc(g.ext)}</span><span class="f">${esc(g.path)}</span>
+      <span style="margin-left:auto;color:var(--muted)">${sizeFmt(g.size)}</span>${g.dupBest ? '<span class="best">en iyi</span>' : ''}</div>`).join('')}</div></div>` : ''}
     <div class="sec"><h3>Etiketler</h3><div id="dTags">${f.tags.map(t => `<span class="tag">${esc(t)}<b data-t="${esc(t)}">✕</b></span>`).join('')}</div>
       <input id="dTagIn" type="text" placeholder="etiket yaz, Enter" list="tagNames" style="margin-top:4px"></div>
     ${f.description ? `<div class="desc">${esc(f.description)}</div>` : ''}`;
   $('#dOpen').onclick = () => openFile(f);
+  if ($('#dPrev')) $('#dPrev').onclick = () => openReader(f);
+  if ($('#dSeries')) $('#dSeries').onclick = () => { F.series = f.series; shown = PAGE; render(); };
+  $('#dEdit').onclick = () => editMeta(f);
+  $('#dStatus').onclick = e => { const s = e.target.closest('[data-s]'); if (s) setStatus([f.path], {status: f.status === s.dataset.s ? '' : s.dataset.s}); };
+  $('#dRate').onclick = e => { const r = +e.target.dataset.r; if (r) setStatus([f.path], {rating: f.rating === r ? 0 : r}); };
+  if (keep) { $('#dMemo').value = keep.v; if (keep.focus) $('#dMemo').focus(); }
+  $('#dMemo').onblur = e => { const v = e.target.value.trim(); if (v !== f.memo) setStatus([f.path], {memo: v}); };
+  if ($('#dCopies')) $('#dCopies').onclick = e => { const c = e.target.closest('[data-p]'); if (!c) return;
+    cur = files.find(g => g.path === c.dataset.p); renderTable(); renderDetail(); };
   $('#dFav').onclick = () => setFav([f.path], !f.fav);
   $('#dReveal').onclick = () => api('/api/open', {path: f.path, reveal: true});
   $('#dTags').onclick = e => { const t = e.target.dataset.t; if (t) tag([f.path], [], [t]); };
@@ -275,6 +409,14 @@ async function setFav(paths, on) {
   await api('/api/fav', {paths, on});
   for (const f of files) if (paths.includes(f.path)) f.fav = on;
   render();
+}
+
+async function setStatus(paths, fields) {
+  await api('/api/status', {paths, ...fields});
+  const ps = new Set(paths);
+  for (const f of files) if (ps.has(f.path)) { Object.assign(f, fields); index(f); }
+  // yalnızca not değiştiyse yeniden çizme: odak başka bir düğmeye geçmiş olabilir
+  if (Object.keys(fields).some(k => k !== 'memo')) render();
 }
 
 async function tag(paths, add, remove) {
@@ -304,19 +446,156 @@ const bulkTags = () => $('#bulkTag').value.split(',').map(s => s.trim()).filter(
 $('#bulkAdd').onclick = () => bulkTags().length && tag([...selected], bulkTags(), []);
 $('#bulkRemove').onclick = () => bulkTags().length && tag([...selected], [], bulkTags());
 $('#bulkFav').onclick = () => setFav([...selected], true);
+$('#bulkStatus').onchange = e => { const v = e.target.value; e.target.value = ''; if (v) setStatus([...selected], {status: v === 'clear' ? '' : v}); };
 $('#favBtn').onclick = () => { F.fav = !F.fav; shown = PAGE; render(); };
+$('#dupBtn').onclick = () => { F.dups = !F.dups; shown = PAGE; render(); };
 $('#bulkClear').onclick = () => { selected.clear(); $('#selAll').checked = false; renderTable(); };
 
 document.onkeydown = e => {
-  if (e.target.matches('input[type=text],input[type=search]') || $('#dlg').open || $('#tagAdmin').open) return;
+  if ($('#reader').open) return readerKey(e);
+  if (e.target.matches('input[type=text],input[type=search],textarea,select') || document.querySelector('dialog[open]')) return;
   const i = cur ? view.indexOf(cur) : -1;
   if (e.key === 'ArrowDown') { e.preventDefault(); if (i + 1 >= shown) { shown += PAGE; } select(Math.min(view.length - 1, i + 1)); }
   else if (e.key === 'ArrowUp') { e.preventDefault(); select(Math.max(0, i - 1)); }
   else if (e.key === 'Enter' && cur) openFile(cur);
   else if (e.key === ' ' && cur) { e.preventDefault(); selected.has(cur.path) ? selected.delete(cur.path) : selected.add(cur.path); renderTable(); }
   else if ((e.key === 'f' || e.key === 'F') && cur) setFav([cur.path], !cur.fav);
+  else if ((e.key === 'p' || e.key === 'P') && cur && PREVIEW.includes(cur.ext)) openReader(cur);
   else if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
 };
+
+// ------------------------------------------------------------ önizleme
+let R = null;
+const posStore = (() => { try { return JSON.parse(localStorage.getItem('kitaplik.pos')) || {} } catch { return {} } })();
+const savePos = () => { if (!R) return; posStore[R.f.path] = R.i; const keys = Object.keys(posStore); if (keys.length > 300) delete posStore[keys[0]];
+  try { localStorage.setItem('kitaplik.pos', JSON.stringify(posStore)) } catch {} };
+
+async function openReader(f) {
+  const dlg = $('#reader');
+  dlg.innerHTML = `<div class="rbar"><b>${esc(f.title)}</b><span class="hint">yükleniyor…</span><button id="rClose">✕</button></div><div id="rBody"></div>`;
+  dlg.showModal(); $('#rClose').onclick = () => dlg.close();
+  const r = await api('/api/preview?path=' + encodeURIComponent(f.path));
+  if (!dlg.open) return;
+  if (r.error) { $('#rBody').innerHTML = `<div class="msg">${esc(r.error)}</div>`; dlg.querySelector('.hint').textContent = ''; return; }
+  const total = r.kind === 'epub' ? r.spine.length : r.kind === 'pdf' ? r.pages : 1;
+  R = {f, ...r, total, i: Math.min(posStore[f.path] || 0, Math.max(0, total - 1)), showText: r.kind === 'pdf' && !r.render};
+  const nav = total > 1 || r.kind === 'pdf';
+  dlg.innerHTML = `<div class="rbar"><b title="${esc(f.path)}">${esc(f.title)}</b>
+    ${r.kind === 'epub' ? `<select id="rSel">${r.spine.map((c, i) => `<option value="${i}">${esc(c.title || 'Bölüm ' + (i + 1))}</option>`).join('')}</select>` : ''}
+    ${nav ? `<button id="rPrev" title="Önceki (←)">‹</button>${r.kind === 'pdf' ? `<input id="rPage" type="text" inputmode="numeric"> <span class="hint">/ ${total || '?'}</span>` : `<span class="hint" id="rPos"></span>`}<button id="rNext" title="Sonraki (→)">›</button>` : ''}
+    ${r.kind === 'pdf' && r.text && r.render ? '<button id="rText" title="Sayfadaki metin katmanını göster: OCR kalitesini görmek için">Metin katmanı</button>' : ''}
+    <button id="rOpen">Sistemde aç</button><button id="rClose">✕</button></div><div id="rBody"></div>`;
+  $('#rClose').onclick = () => dlg.close();
+  $('#rOpen').onclick = () => openFile(f);
+  if (nav) { $('#rPrev').onclick = () => readerGo(R.i - 1); $('#rNext').onclick = () => readerGo(R.i + 1); }
+  if ($('#rSel')) $('#rSel').onchange = e => readerGo(+e.target.value);
+  if ($('#rPage')) $('#rPage').onchange = e => readerGo((+e.target.value || 1) - 1);
+  if ($('#rText')) $('#rText').onclick = () => { R.showText = !R.showText; $('#rText').classList.toggle('primary', R.showText); readerGo(R.i); };
+  readerGo(R.i);
+}
+
+function readerGo(i) {
+  if (!R) return;
+  R.i = Math.max(0, R.total ? Math.min(R.total - 1, i) : i);
+  const body = $('#rBody'), q = `t=${encodeURIComponent(TOKEN)}&path=${encodeURIComponent(R.f.path)}`;
+  if (R.kind === 'epub') {
+    if (!R.total) { body.innerHTML = '<div class="msg">Bu EPUB\'da okunabilir bölüm bulunamadı.</div>'; return; }
+    const href = R.spine[R.i].href.split('/').map(encodeURIComponent).join('/');
+    // kitap içeriği güvenilmez: çerçeve betik çalıştıramaz, uygulamaya erişemez
+    body.innerHTML = `<iframe sandbox src="/epub/${R.key}/${href}" title="Önizleme"></iframe>`;
+    // kitap içi bağlantıya tıklanınca odak çerçevede kalır; Esc ve oklar çalışsın diye geri al
+    body.querySelector('iframe').onload = () => $('#reader').focus();
+    $('#rSel').value = R.i; $('#rPos').textContent = `${R.i + 1} / ${R.total}`;
+  } else if (R.kind === 'pdf') {
+    const p = R.i + 1;
+    $('#rPage').value = p;
+    body.innerHTML = (R.render ? `<div class="pg"><img alt="sayfa ${p} hazırlanıyor…" src="/api/pdfpage?${q}&p=${p}"></div>` : '')
+      + (R.showText ? '<pre>…</pre>' : '') || '<div class="msg">PDF önizlemesi için poppler (pdftoppm) kurun.</div>';
+    if (R.showText) api(`/api/pdftext?path=${encodeURIComponent(R.f.path)}&p=${p}`).then(t => { const pre = body.querySelector('pre');
+      if (pre && R.i === p - 1) pre.textContent = t.text.trim() || '(bu sayfada metin katmanı yok: taranmış görüntü)'; });
+  } else {
+    body.innerHTML = '<pre></pre>';
+    body.querySelector('pre').textContent = R.text;
+  }
+  savePos();
+}
+
+function readerKey(e) {
+  if (e.target.matches('input,select')) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); readerGo(R.i + 1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); readerGo(R.i - 1); }
+}
+$('#reader').onclose = () => { $('#reader').innerHTML = ''; R = null; };
+
+// ------------------------------------------------------------ künye düzeltme
+const META = [['title', 'Başlık'], ['author', 'Yazar'], ['series', 'Seri'], ['series_index', 'Seri sırası'], ['publisher', 'Yayınevi'], ['language', 'Dil'], ['year', 'Yıl']];
+let metaFor = null;
+function editMeta(f) {
+  metaFor = f;
+  const orig = k => k in f.edited ? f.edited[k] : f[k];
+  $('#metaForm').innerHTML = META.map(([k, l]) => `<label for="m_${k}">${l}</label><input type="text" id="m_${k}" data-k="${k}" value="${esc(k === 'series_index' ? num(f[k]) : f[k] ?? '')}">
+    ${k in f.edited ? `<div class="was">dosyada: ${esc((k === 'series_index' ? num(orig(k)) : orig(k)) || '(boş)')}</div>` : ''}`).join('');
+  $('#metaDlg').showModal();
+}
+async function saveMeta(resetAll) {
+  const f = metaFor, set = {}, clear = [];
+  for (const inp of $('#metaForm').querySelectorAll('input')) {
+    const k = inp.dataset.k, v = inp.value.trim(), o = k in f.edited ? f.edited[k] : f[k];
+    const same = k === 'series_index' ? num(v) === num(o) : v === String(o ?? '');
+    if (resetAll || same) { if (k in f.edited) clear.push(k); } else set[k] = v;
+  }
+  if (Object.keys(set).length || clear.length) { await api('/api/meta', {path: f.path, set, clear}); await load(); }
+  $('#metaDlg').close();
+}
+$('#mSave').onclick = () => saveMeta(false);
+$('#mReset').onclick = () => saveMeta(true);
+$('#mCancel').onclick = () => $('#metaDlg').close();
+$('#metaForm').onkeydown = e => { if (e.key === 'Enter') saveMeta(false); };
+
+// ------------------------------------------------------------ istatistik
+function bars(entries, max, click) {
+  return entries.map(([k, l, n]) => `<div class="bar ${click ? 'click' : ''}" data-v="${esc(k)}"><span class="l" title="${esc(l)}">${esc(l)}</span>
+    <span class="t"><i style="width:${max ? n / max * 100 : 0}%"></i></span><span class="n">${n.toLocaleString('tr')}</span></div>`).join('') || '<div class="hint">—</div>';
+}
+function renderStats() {
+  const v = view, top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n);
+  const ext = top(count(v, f => f.ext), 10), lang = top(count(v, f => langName(f.language)), 10);
+  const authors = top(count(v, f => f.author), 12), st = count(v, f => f.status || '∅');
+  const hist = Array(10).fill(0); v.forEach(f => hist[Math.min(9, Math.floor(f.score / 10))]++);
+  const hmax = Math.max(1, ...hist), size = v.reduce((a, f) => a + f.size, 0);
+  const avg = v.length ? Math.round(v.reduce((a, f) => a + f.score, 0) / v.length) : 0;
+  const dupGroups = new Set(v.filter(f => f.dup).map(f => f.dup)).size;
+  $('#stScope').textContent = v.length === files.length ? 'tüm kitaplık' : `görünümdeki ${v.length.toLocaleString('tr')} kitap (filtreler uygulanmış)`;
+  $('#stBody').innerHTML = `<div class="kpis">
+      <div class="kpi"><b>${v.length.toLocaleString('tr')}</b><span>kitap</span></div>
+      <div class="kpi"><b>${size >= 1073741824 ? (size / 1073741824).toFixed(1) + ' GB' : sizeFmt(size)}</b><span>toplam boyut</span></div>
+      <div class="kpi"><b>${avg}</b><span>ortalama kalite puanı</span></div>
+      <div class="kpi"><b>${(st.get('done') || 0).toLocaleString('tr')}</b><span>okundu</span></div>
+      <div class="kpi"><b>${dupGroups.toLocaleString('tr')}</b><span>kopya grubu</span></div></div>
+    <div><h4>Kalite puanı dağılımı</h4><div class="hist">${hist.map((n, i) => `<div title="${i * 10}–${i * 10 + 9}: ${n} kitap">${n || ''}
+      <i style="height:${n / hmax * 85}%;background:var(--${band(i * 10 + 5)})"></i>${i * 10}</div>`).join('')}</div></div>
+    <div><h4>Okuma durumu</h4>${bars([...Object.entries(STATUS).map(([k, [l, i]]) => [k, i + ' ' + l, st.get(k) || 0]), ['∅', '(durum yok)', st.get('∅') || 0]], v.length)}</div>
+    <div><h4>Biçim</h4>${bars(ext.map(([k, n]) => [k, k.toUpperCase(), n]), ext[0]?.[1])}</div>
+    <div><h4>Dil</h4>${bars(lang.map(([k, n]) => [k, k, n]), lang[0]?.[1])}</div>
+    <div style="grid-column:1/-1"><h4>En çok kitabı olan yazarlar <span class="hint" style="text-transform:none;letter-spacing:0">(tıkla: ara)</span></h4>
+      <div id="stAuthors">${bars(authors.map(([k, n]) => [k, k, n]), authors[0]?.[1], true)}</div></div>`;
+  $('#stAuthors').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return;
+    F.q = b.dataset.v; shown = PAGE; $('#stats').close(); render(); };
+}
+$('#btnStats').onclick = () => { renderStats(); $('#stats').showModal(); };
+$('#stClose').onclick = () => $('#stats').close();
+
+// ------------------------------------------------------------ dışa aktarma
+$('#btnExport').onclick = () => { $('#exViewN').textContent = view.length.toLocaleString('tr'); $('#exAllN').textContent = files.length.toLocaleString('tr');
+  $('#exResult').textContent = ''; $('#exReveal').style.display = 'none'; $('#exportDlg').showModal(); };
+$('#exGo').onclick = async () => {
+  const scope = document.querySelector('input[name=exScope]:checked').value;
+  const r = await api('/api/export', {format: $('#exFmt').value, paths: scope === 'view' ? view.map(f => f.path) : null});
+  $('#exResult').textContent = r.error ? 'Kaydedilemedi: ' + r.error : `${r.count.toLocaleString('tr')} kitap kaydedildi: ${r.file}`;
+  $('#exReveal').style.display = r.error ? 'none' : '';
+};
+$('#exReveal').onclick = () => api('/api/reveal-export', {});
+$('#exClose').onclick = () => $('#exportDlg').close();
 
 // klasör seçici
 async function browse(path) {
@@ -331,7 +610,7 @@ $('#dUp').onclick = () => browse($('#dUp').dataset.p);
 $('#dPath').onkeydown = e => { if (e.key === 'Enter') browse(e.target.value); };
 $('#dCancel').onclick = () => $('#dlg').close();
 $('#dOk').onclick = async () => { const r = await api('/api/root', {path: $('#dPath').value}); if (r.error) return alert(r.error);
-  $('#dlg').close(); Object.assign(F, {folder: null, tags: [], ext: [], notes: []}); cur = null; selected.clear(); poll(); };
+  $('#dlg').close(); Object.assign(F, {folder: null, tags: [], status: [], series: null, dups: false, ext: [], notes: []}); cur = null; selected.clear(); poll(); };
 // etiket yönetimi
 function renderTagAdmin() {
   const counts = [...count(files, f => f.tags)].sort((a, b) => a[0].localeCompare(b[0], 'tr'));

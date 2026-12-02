@@ -4,25 +4,32 @@
 Yalnızca Python standart kütüphanesi kullanır. PDF analizi için `pdfinfo` ve
 `pdftotext` (poppler) varsa kullanılır; yoksa PDF'ler temel bilgilerle listelenir.
 """
+import csv
 import html
+import io
 import json
+import mimetypes
 import os
 import platform
+import posixpath
 import re
 import secrets
 import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import threading
+import time
 import webbrowser
 import zipfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from collections import OrderedDict
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 
 APP_DIR = Path(__file__).resolve().parent
 # PyInstaller ile paketlendiğinde arayüz dosyaları geçici açma klasöründe durur
@@ -48,6 +55,10 @@ TOKEN = secrets.token_urlsafe(32)
 BOOK_EXT = {"epub", "pdf", "mobi", "azw", "azw3", "djvu", "fb2", "doc", "docx", "rtf", "txt", "cbz", "cbr"}
 MOJIBAKE = re.compile(r"[ÝÞÐýþð]|Ã[¼§¶±‡]|Ä[±Ÿ]|Å[Ÿž]|�")
 HAS_POPPLER = bool(shutil.which("pdfinfo") and shutil.which("pdftotext"))
+HAS_PDFTOPPM = bool(shutil.which("pdftoppm"))
+# kullanıcının düzeltebileceği künye alanları (dosyaya değil veritabanına yazılır)
+META_FIELDS = ("title", "author", "series", "series_index", "publisher", "language", "year")
+READ_STATUS = ("", "todo", "reading", "done")
 
 
 # ---------------------------------------------------------------- ayarlar
@@ -75,13 +86,28 @@ def db():
             root TEXT, path TEXT, size INTEGER, mtime REAL, ext TEXT,
             author TEXT, title TEXT, publisher TEXT, language TEXT, year TEXT,
             subjects TEXT, description TEXT, pages INTEGER, chars INTEGER,
-            toc INTEGER, score INTEGER, notes TEXT,
+            toc INTEGER, score INTEGER, notes TEXT, series TEXT, series_index REAL,
             PRIMARY KEY (root, path));
         CREATE TABLE IF NOT EXISTS tags (
             root TEXT, path TEXT, tag TEXT, PRIMARY KEY (root, path, tag));
         CREATE TABLE IF NOT EXISTS favorites (
             root TEXT, path TEXT, PRIMARY KEY (root, path));
+        CREATE TABLE IF NOT EXISTS reading (
+            root TEXT, path TEXT, status TEXT DEFAULT '', rating INTEGER DEFAULT 0, memo TEXT DEFAULT '',
+            PRIMARY KEY (root, path));
+        CREATE TABLE IF NOT EXISTS meta (
+            root TEXT, path TEXT, field TEXT, value TEXT, PRIMARY KEY (root, path, field));
     """)
+    cols = {r[1] for r in con.execute("PRAGMA table_info(files)")}
+    if "series" not in cols:
+        # 0.1 sürümünün önbelleği: seri bilgisi için EPUB'lar bir kez yeniden taransın
+        try:
+            con.execute("ALTER TABLE files ADD COLUMN series TEXT")
+            con.execute("ALTER TABLE files ADD COLUMN series_index REAL")
+            con.execute("UPDATE files SET mtime=-1 WHERE ext='epub'")
+            con.commit()
+        except sqlite3.OperationalError:  # başka bir iş parçacığı aynı anda eklemiş
+            con.rollback()
     return con
 
 
@@ -105,14 +131,94 @@ def opf_field(opf, tag):
     return html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).strip() if m else ""
 
 
+def attrs(tag):
+    """Bir etiketin özniteliklerini sözlük olarak döndürür (ad alanı önekleri korunur)."""
+    return {k.lower(): html.unescape(a if a is not None else b)
+            for k, a, b in re.findall(r"""([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""", tag)}
+
+
+def epub_opf(z):
+    container = z.read("META-INF/container.xml").decode("utf-8", "ignore")
+    opf_path = unquote(re.search(r'full-path="([^"]+)"', container).group(1))
+    return opf_path, z.read(opf_path).decode("utf-8", "ignore")
+
+
+def zjoin(base, href):
+    """EPUB içindeki göreli bağlantıyı zip içi tam yola çevirir (#parça atılır)."""
+    href = unquote((href or "").split("#")[0])
+    return posixpath.normpath(posixpath.join(posixpath.dirname(base), href)) if href else ""
+
+
+def opf_series(opf):
+    """Seri adı ve sırası: EPUB 2 (calibre:series) ya da EPUB 3 (belongs-to-collection)."""
+    metas = [(attrs(m.group(1)), html.unescape(m.group(2) or "").strip())
+             for m in re.finditer(r"<(?:\w+:)?meta\b([^>]*?)(?:/>|>([^<]*)</(?:\w+:)?meta>|>)", opf, re.I)]
+    name = index = None
+    for a, text in metas:
+        if a.get("name") == "calibre:series":
+            name = a.get("content", "").strip()
+        elif a.get("name") == "calibre:series_index":
+            index = a.get("content")
+    if not name:
+        for a, text in metas:
+            if a.get("property") == "belongs-to-collection" and text:
+                ref = "#" + a.get("id", "")
+                kinds = [t for b, t in metas if b.get("refines") == ref and b.get("property") == "collection-type"]
+                if kinds and kinds[0] != "series":
+                    continue
+                name = text
+                index = next((t for b, t in metas if b.get("refines") == ref and b.get("property") == "group-position"), None)
+                break
+    try:
+        index = float(index) if index not in (None, "") else None
+    except ValueError:
+        index = None
+    return name or "", index if name else None
+
+
+def epub_spine(full):
+    """Okuma sırasındaki bölümler ve içindekilerden bulunan başlıkları."""
+    z = zipfile.ZipFile(full)
+    names = set(z.namelist())
+    opf_path, opf = epub_opf(z)
+    items, tocs = {}, []
+    for m in re.finditer(r"<(?:\w+:)?item\b([^>]*)>", opf):
+        a = attrs(m.group(1))
+        if "id" in a and "href" in a:
+            items[a["id"]] = a
+            if a.get("media-type") == "application/x-dtbncx+xml" or "nav" in a.get("properties", "").split():
+                tocs.append(zjoin(opf_path, a["href"]))
+    spine = []
+    for m in re.finditer(r"<(?:\w+:)?itemref\b([^>]*)>", opf):
+        it = items.get(attrs(m.group(1)).get("idref"))
+        p = it and zjoin(opf_path, it["href"])
+        if p in names and p not in spine:
+            spine.append(p)
+    titles = {}
+    clean = lambda t: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t))).strip()
+    for toc in tocs:
+        if toc not in names:
+            continue
+        doc = z.read(toc).decode("utf-8", "ignore")
+        pairs = [(t, attrs(c).get("src")) for t, c in re.findall(r"<navLabel[^>]*>\s*<text[^>]*>(.*?)</text>.*?<content\b([^>]*)>", doc, re.S | re.I)]
+        pairs += [(t, attrs(a).get("href")) for a, t in re.findall(r"<a\b([^>]*)>(.*?)</a>", doc, re.S | re.I)]
+        for t, href in pairs:
+            if href and clean(t):
+                titles.setdefault(zjoin(toc, href), clean(t))
+    if not spine:  # bozuk OPF: bölümleri dosya adına göre sırala
+        spine = sorted(n for n in names if re.search(r"\.x?html?$", n, re.I))
+    return [{"href": p, "title": titles.get(p, "")} for p in spine]
+
+
 def analyze_epub(full):
     z = zipfile.ZipFile(full)
     names = z.namelist()
     info = {}
     try:
-        container = z.read("META-INF/container.xml").decode("utf-8", "ignore")
-        opf = z.read(re.search(r'full-path="([^"]+)"', container).group(1)).decode("utf-8", "ignore")
+        _, opf = epub_opf(z)
+        series, index = opf_series(opf)
         info = {
+            "series": series, "series_index": index,
             "author": opf_field(opf, "creator"),
             "title": opf_field(opf, "title"),
             "publisher": opf_field(opf, "publisher"),
@@ -188,7 +294,8 @@ def analyze(root, rel):
     author, title = name_meta(rel)
     row = {"root": root, "path": rel, "size": st.st_size, "mtime": st.st_mtime, "ext": ext,
            "author": "", "title": "", "publisher": "", "language": "", "year": "", "subjects": "",
-           "description": "", "pages": 0, "chars": 0, "toc": 0, "score": 40, "notes": []}
+           "description": "", "pages": 0, "chars": 0, "toc": 0, "score": 40, "notes": [],
+           "series": "", "series_index": None}
     try:
         if ext == "epub":
             row.update(analyze_epub(full))
@@ -312,6 +419,140 @@ def epub_cover(full):
     return None, None
 
 
+def library(con, root):
+    """Kitap listesi: tarama sonuçları + düzeltilmiş künye, etiket, favori ve okuma durumu."""
+    tags, edits, reading = {}, {}, {}
+    for r in con.execute("SELECT path, tag FROM tags WHERE root=?", (root,)):
+        tags.setdefault(r["path"], []).append(r["tag"])
+    for r in con.execute("SELECT path, field, value FROM meta WHERE root=?", (root,)):
+        edits.setdefault(r["path"], {})[r["field"]] = r["value"]
+    for r in con.execute("SELECT * FROM reading WHERE root=?", (root,)):
+        reading[r["path"]] = r
+    favs = {r["path"] for r in con.execute("SELECT path FROM favorites WHERE root=?", (root,))}
+    rows = []
+    for r in con.execute("SELECT * FROM files WHERE root=?", (root,)):
+        d = dict(r)
+        del d["root"]
+        d["series"] = d["series"] or ""
+        orig = {}
+        for k, v in edits.get(d["path"], {}).items():
+            orig[k] = d[k]
+            if k == "series_index":
+                try:
+                    v = float(v) if v else None
+                except ValueError:
+                    v = None
+            d[k] = v
+        d["edited"] = orig  # düzeltilen alanların dosyadaki asıl değerleri
+        d["tags"] = sorted(tags.get(d["path"], []))
+        d["fav"] = d["path"] in favs
+        rd = reading.get(d["path"])
+        d["status"], d["rating"], d["memo"] = (rd["status"], rd["rating"], rd["memo"]) if rd else ("", 0, "")
+        rows.append(d)
+    return rows
+
+
+# ---------------------------------------------------------------- önizleme
+
+# önizlemesi açık EPUB'lar: rastgele anahtar -> dosya yolu. Bölümler /epub/<anahtar>/... adresinden
+# sunulur; böylece kitabın içindeki göreli bağlantılar (resim, CSS) oturum anahtarı olmadan çalışır.
+PREVIEWS = OrderedDict()
+READER_CSS = b"""<style>
+html{background:#fbfaf7;color:#22211f}
+body{max-width:44em;margin:0 auto!important;padding:1.5em 1.8em 3em!important;font-family:Georgia,serif;line-height:1.6}
+img,svg{max-width:100%;height:auto}
+@media (prefers-color-scheme:dark){html,body{background:#1f201f!important;color:#e8e6e1!important}
+body *{color:inherit!important;background-color:transparent!important}a{color:#6cbfa5!important}}
+</style>"""
+
+
+def preview_key(full):
+    for k, v in PREVIEWS.items():
+        if v == full:
+            PREVIEWS.move_to_end(k)
+            return k
+    k = secrets.token_urlsafe(16)
+    PREVIEWS[k] = full
+    while len(PREVIEWS) > 50:
+        PREVIEWS.popitem(last=False)
+    return k
+
+
+def prep_chapter(data):
+    """Bölümü HTML olarak gösterilebilir yapar: dış bağlantıları kapatır, okuma stilini ekler."""
+    m = re.search(rb"""^\s*<\?xml[^>]*encoding=["']([\w-]+)""", data[:200])
+    try:
+        text = data.decode(m.group(1).decode() if m else "utf-8")
+    except (LookupError, UnicodeDecodeError):
+        text = data.decode("utf-8", "replace")
+    text = re.sub(r"^\s*<\?xml[^>]*\?>", "", text)
+    # dış adreslere giden bağlantılar önizleme çerçevesini internete götürmesin
+    text = re.sub(r"""(<a\b[^>]*?)\s(?:xlink:)?href\s*=\s*(["'])\s*(?:[a-z][\w+.-]*:)[^"']*\2""", r"\1", text, flags=re.I)
+    out = text.encode("utf-8")
+    i = out.lower().find(b"</head>")
+    return out[:i] + READER_CSS + out[i:] if i >= 0 else READER_CSS + out
+
+
+def pdf_page_png(full, page):
+    with tempfile.TemporaryDirectory(prefix="kitaplik-") as d:
+        subprocess.run(["pdftoppm", "-f", str(page), "-l", str(page), "-scale-to", "1600", "-png", "-singlefile",
+                        full, os.path.join(d, "p")], capture_output=True, timeout=60)
+        f = Path(d, "p.png")
+        return f.read_bytes() if f.exists() else None
+
+
+def pdf_page_text(full, page):
+    return subprocess.run(["pdftotext", "-layout", "-f", str(page), "-l", str(page), full, "-"],
+                          capture_output=True, text=True, errors="replace", timeout=60).stdout
+
+
+def read_text(full, limit=300_000):
+    data = open(full, "rb").read(limit)
+    for enc in ("utf-8", "cp1254"):  # cp1254: eski Türkçe Windows metinleri
+        try:
+            return data.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return data.decode("latin-1")
+
+
+# ---------------------------------------------------------------- dışa aktarma
+
+EXPORT_COLS = ["title", "author", "series", "series_index", "publisher", "language", "year", "ext", "size", "pages",
+               "score", "notes", "tags", "fav", "status", "rating", "memo", "path"]
+
+
+def downloads_dir():
+    if shutil.which("xdg-user-dir"):
+        try:
+            d = subprocess.run(["xdg-user-dir", "DOWNLOAD"], capture_output=True, text=True, timeout=5).stdout.strip()
+            if d and os.path.isdir(d) and os.path.realpath(d) != os.path.realpath(Path.home()):
+                return Path(d)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    d = Path.home() / "Downloads"
+    return d if d.is_dir() else Path.home()
+
+
+def export_catalog(rows, fmt, folder=None):
+    rows = [{k: r[k] for k in EXPORT_COLS} for r in rows]
+    folder = Path(folder or downloads_dir())
+    out = folder / f"kitaplik-{time.strftime('%Y%m%d-%H%M%S')}.{fmt}"
+    if fmt == "json":
+        out.write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+    else:
+        buf = io.StringIO()
+        w = csv.DictWriter(buf, EXPORT_COLS)
+        w.writeheader()
+        for r in rows:
+            w.writerow({**r, "tags": "; ".join(r["tags"]), "fav": int(r["fav"])})
+        out.write_text(buf.getvalue(), encoding="utf-8-sig")  # BOM: Excel Türkçe karakterleri doğru açsın
+    return str(out)
+
+
+last_export = {"path": None}
+
+
 # ---------------------------------------------------------------- HTTP
 
 class Handler(BaseHTTPRequestHandler):
@@ -338,17 +579,48 @@ class Handler(BaseHTTPRequestHandler):
     def root(self):
         return load_conf().get("root")
 
+    def host_ok(self):
+        """Host başlığı denetimi: DNS rebinding ile başka bir sitenin bu sunucuya erişmesini engeller."""
+        port = self.server.server_address[1]
+        return self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}")
+
     def allowed(self, q=None):
         """Host başlığı (DNS rebinding) ve oturum anahtarı (CSRF) denetimi."""
-        port = self.server.server_address[1]
-        if self.headers.get("Host") not in (f"127.0.0.1:{port}", f"localhost:{port}"):
+        if not self.host_ok():
             return False
         token = self.headers.get("X-Kitaplik-Token") or (q or {}).get("t")
         return secrets.compare_digest(token or "", TOKEN)
 
+    def book(self, q):
+        root = self.root()
+        full = root and inside(root, q.get("path", ""))
+        return full if full and os.path.isfile(full) else None
+
+    def epub_resource(self, path):
+        """Önizlenen EPUB'un içindeki bir dosya. İçerik güvenilmez: betik çalışmaz, dış kaynak yüklenmez."""
+        m = re.match(r"^/epub/([\w-]+)/(.+)$", path)
+        full = m and PREVIEWS.get(m.group(1))
+        if not full or not self.host_ok():
+            return self.send(b"", "text/plain", 404)
+        inner = unquote(m.group(2))
+        try:
+            with zipfile.ZipFile(full) as z:
+                data = z.read(inner)
+        except (OSError, KeyError, zipfile.BadZipFile):
+            return self.send(b"", "text/plain", 404)
+        ctype = mimetypes.guess_type(inner)[0] or "application/octet-stream"
+        if re.search(r"\.x?html?$", inner, re.I):
+            data, ctype = prep_chapter(data), "text/html; charset=utf-8"
+        host = "http://" + self.headers["Host"]
+        csp = (f"sandbox; default-src 'none'; img-src 'self' {host} data:; style-src 'self' {host} 'unsafe-inline'; "
+               f"font-src 'self' {host} data:; media-src 'self' {host}")
+        return self.send(data, ctype, headers={"Content-Security-Policy": csp})
+
     def do_GET(self):
         url = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        if url.path.startswith("/epub/"):
+            return self.epub_resource(url.path)
         if url.path.startswith("/api/") and not self.allowed(q):
             return self.send({"error": "yetkisiz"}, code=403)
         if url.path in ("/", "/index.html"):
@@ -370,19 +642,37 @@ class Handler(BaseHTTPRequestHandler):
             if not root:
                 return self.send([])
             con = db()
-            tags = {}
-            for r in con.execute("SELECT path, tag FROM tags WHERE root=?", (root,)):
-                tags.setdefault(r["path"], []).append(r["tag"])
-            favs = {r["path"] for r in con.execute("SELECT path FROM favorites WHERE root=?", (root,))}
-            rows = []
-            for r in con.execute("SELECT * FROM files WHERE root=?", (root,)):
-                d = dict(r)
-                del d["root"]
-                d["tags"] = sorted(tags.get(d["path"], []))
-                d["fav"] = d["path"] in favs
-                rows.append(d)
+            rows = library(con, root)
             con.close()
             return self.send(rows)
+        if url.path == "/api/preview":
+            full = self.book(q)
+            if not full:
+                return self.send({"error": "dosya yok"}, code=404)
+            ext = full.rsplit(".", 1)[-1].lower()
+            try:
+                if ext == "epub":
+                    return self.send({"kind": "epub", "key": preview_key(full), "spine": epub_spine(full)})
+                if ext == "pdf":
+                    pages = 0
+                    if HAS_POPPLER:
+                        meta = subprocess.run(["pdfinfo", full], capture_output=True, text=True, errors="ignore", timeout=30).stdout
+                        pages = int((re.search(r"^Pages:\s*(\d+)", meta, re.M) or [0, 0])[1])
+                    return self.send({"kind": "pdf", "pages": pages, "render": HAS_PDFTOPPM, "text": HAS_POPPLER})
+                if ext == "txt":
+                    return self.send({"kind": "text", "text": read_text(full)})
+            except Exception as e:  # bozuk dosya
+                return self.send({"error": f"açılamıyor ({type(e).__name__})"}, code=400)
+            return self.send({"error": "bu biçim önizlenemiyor"}, code=400)
+        if url.path in ("/api/pdfpage", "/api/pdftext"):
+            full = self.book(q)
+            page = int(q.get("p", "1")) if q.get("p", "1").isdigit() else 1
+            if not full or not full.lower().endswith(".pdf"):
+                return self.send(b"", "text/plain", 404)
+            if url.path == "/api/pdftext":
+                return self.send({"text": pdf_page_text(full, page) if HAS_POPPLER else ""})
+            data = pdf_page_png(full, page) if HAS_PDFTOPPM else None
+            return self.send(data, "image/png") if data else self.send(b"", "text/plain", 404)
         if url.path == "/api/cover":
             root = self.root()
             full = root and inside(root, q.get("path", ""))
@@ -450,6 +740,53 @@ class Handler(BaseHTTPRequestHandler):
                 con.execute("DELETE FROM tags WHERE root=? AND tag=?", (root, tag))
             con.commit()
             con.close()
+            return self.send({"ok": True})
+        if url.path == "/api/status":
+            # okuma durumu, puan ve not: yalnızca gönderilen alanlar değişir
+            paths = data.get("paths", [])
+            fields = {}
+            if data.get("status") in READ_STATUS:
+                fields["status"] = data["status"]
+            if isinstance(data.get("rating"), int) and 0 <= data["rating"] <= 5:
+                fields["rating"] = data["rating"]
+            if isinstance(data.get("memo"), str):
+                fields["memo"] = data["memo"][:5000]
+            con = db()
+            con.executemany("INSERT OR IGNORE INTO reading (root, path) VALUES (?,?)", [(root, p) for p in paths])
+            for k, v in fields.items():
+                con.executemany(f"UPDATE reading SET {k}=? WHERE root=? AND path=?", [(v, root, p) for p in paths])
+            con.execute("DELETE FROM reading WHERE root=? AND status='' AND rating=0 AND memo=''", (root,))
+            con.commit()
+            con.close()
+            return self.send({"ok": True})
+        if url.path == "/api/meta":
+            # künye düzeltmesi: "set" alanları kaydedilir, "clear" alanları dosyadaki değere döner
+            path = data.get("path", "")
+            con = db()
+            for k, v in (data.get("set") or {}).items():
+                if k in META_FIELDS:
+                    con.execute("INSERT OR REPLACE INTO meta VALUES (?,?,?,?)", (root, path, k, str(v).strip()))
+            for k in data.get("clear") or []:
+                con.execute("DELETE FROM meta WHERE root=? AND path=? AND field=?", (root, path, k))
+            con.commit()
+            con.close()
+            return self.send({"ok": True})
+        if url.path == "/api/export":
+            fmt = "json" if data.get("format") == "json" else "csv"
+            con = db()
+            rows = library(con, root) if root else []
+            con.close()
+            if data.get("paths") is not None:
+                order = {p: i for i, p in enumerate(data["paths"])}
+                rows = sorted((r for r in rows if r["path"] in order), key=lambda r: order[r["path"]])
+            try:
+                last_export["path"] = export_catalog(rows, fmt)
+            except OSError as e:
+                return self.send({"error": str(e)}, code=400)
+            return self.send({"ok": True, "file": last_export["path"], "count": len(rows)})
+        if url.path == "/api/reveal-export":
+            if last_export["path"] and os.path.exists(last_export["path"]):
+                open_path(last_export["path"], reveal=True)
             return self.send({"ok": True})
         if url.path == "/api/fav":
             con = db()
@@ -519,8 +856,6 @@ def log(msg):
 
 def selftest():
     """Pencere açmadan uçtan uca dener: derleme sunucusunda paketin çalıştığını doğrular."""
-    import tempfile
-    import time
     import urllib.request
 
     log("selftest: başlıyor")
@@ -529,8 +864,15 @@ def selftest():
     with zipfile.ZipFile(os.path.join(lib, "Roman", "Yazar Adı - Deneme Kitabı.epub"), "w") as z:
         z.writestr("mimetype", "application/epub+zip")
         z.writestr("META-INF/container.xml", '<container><rootfiles><rootfile full-path="c.opf"/></rootfiles></container>')
-        z.writestr("c.opf", "<package><metadata><dc:title>Deneme</dc:title><dc:language>tr</dc:language></metadata></package>")
-        z.writestr("ch1.xhtml", "<html><body>" + "Merhaba dünya. " * 3000 + "</body></html>")
+        z.writestr("c.opf", '<package><metadata><dc:title>Deneme</dc:title><dc:language>tr</dc:language>'
+                   '<meta name="calibre:series" content="Deneme Serisi"/><meta name="calibre:series_index" content="2"/></metadata>'
+                   '<manifest><item id="n" href="toc.ncx" media-type="application/x-dtbncx+xml"/>'
+                   '<item id="c1" href="Metin/ch%201.xhtml" media-type="application/xhtml+xml"/></manifest>'
+                   '<spine toc="n"><itemref idref="c1"/></spine></package>')
+        z.writestr("toc.ncx", '<ncx><navMap><navPoint><navLabel><text>Birinci Bölüm</text></navLabel>'
+                   '<content src="Metin/ch%201.xhtml"/></navPoint></navMap></ncx>')
+        z.writestr("Metin/ch 1.xhtml", '<?xml version="1.0" encoding="utf-8"?><html><head></head><body>'
+                   '<a href="https://example.com/">dış</a>' + "Merhaba dünya. " * 3000 + "</body></html>")
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{server.server_address[1]}"
@@ -558,8 +900,24 @@ def selftest():
         f = files[0]
         assert f["path"] == "Roman/Yazar Adı - Deneme Kitabı.epub", f["path"]
         assert f["author"] == "Yazar Adı" and f["score"] >= 40, f
+        assert f["series"] == "Deneme Serisi" and f["series_index"] == 2, f
         call("/api/fav", {"paths": [f["path"]], "on": True})
         assert json.loads(call("/api/files"))[0]["fav"], "favori kaydedilmedi"
+        call("/api/status", {"paths": [f["path"]], "status": "reading", "rating": 4})
+        call("/api/status", {"paths": [f["path"]], "memo": "not"})
+        call("/api/meta", {"path": f["path"], "set": {"title": "Düzeltilmiş"}})
+        g = json.loads(call("/api/files"))[0]
+        assert (g["status"], g["rating"], g["memo"]) == ("reading", 4, "not"), g
+        assert g["title"] == "Düzeltilmiş" and g["edited"] == {"title": "Deneme Kitabı"}, g
+        call("/api/meta", {"path": f["path"], "clear": ["title"]})
+        assert json.loads(call("/api/files"))[0]["title"] == "Deneme Kitabı", "künye geri alınmadı"
+        rows = json.loads(call("/api/files"))
+        out = export_catalog(rows, "csv", lib)
+        assert "Deneme Serisi" in Path(out).read_text(encoding="utf-8-sig"), "dışa aktarma"
+        prev = json.loads(call("/api/preview?path=" + quote(f["path"])))
+        assert prev["spine"] == [{"href": "Metin/ch 1.xhtml", "title": "Birinci Bölüm"}], prev
+        page = call(f"/epub/{prev['key']}/Metin/ch%201.xhtml").decode()
+        assert "Merhaba" in page and "example.com" not in page, "bölüm sunulmadı"
         if platform.system() != "Linux":
             # paketlenmiş uygulamada pencere kütüphanesi bulunmalı; yüklemiyoruz çünkü
             # Windows'ta .NET köprüsünü başlatır ve masaüstü olmayan derleme sunucusunda bekler
@@ -569,7 +927,7 @@ def selftest():
     finally:
         save_conf(conf)  # kullanıcının seçili klasörünü geri koy
         con = db()
-        for table in ("files", "tags", "favorites"):
+        for table in ("files", "tags", "favorites", "reading", "meta"):
             con.execute(f"DELETE FROM {table} WHERE root=?", (os.path.abspath(lib),))
         con.commit()
         con.close()

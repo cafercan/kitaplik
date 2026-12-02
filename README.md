@@ -13,9 +13,18 @@ favorites and tags, all stored locally without touching your book files.
 - **Metadata at a glance:** author, title, publisher, language, year, subjects, description, cover, page/character count
 - **Quality score (0–100):** spots scanned PDFs without a text layer, OCR'd scans, EPUBs made of page images,
   missing table of contents, very short texts and broken character encodings
+- **Quick preview:** look inside a book without leaving the app (<kbd>P</kbd>): EPUB chapters with their table of contents,
+  PDF pages side by side with their text layer (handy for judging OCR quality), plain text files. Kitaplık is not an
+  e-reader: for real reading, open the book in your system's reader
+- **Duplicates:** finds the same book saved more than once (same author and title, or an identical file) and marks the best copy
+- **Reading status:** mark books as to read, reading or finished, rate them 1–5 and keep a short note
+- **Series:** reads series name and number from EPUB metadata (Calibre and EPUB 3) and lists a series in order
+- **Fix metadata:** correct a wrong author, title or series; the fix is stored by Kitaplık, never written into the book
+- **Statistics:** formats, languages, quality score distribution, reading progress and top authors for the current view
+- **Export:** save the catalog (current view or whole library) as CSV or JSON
 - **Favorites:** star a book (★ or <kbd>F</kbd>), then list them with one click
 - **Tags:** tag books one by one or in bulk; rename, merge or delete tags across the whole library
-- **Fast filtering:** full-text search plus folder, tag, format, score range and quality-note facets, all combinable
+- **Fast filtering:** full-text search plus folder, tag, series, reading status, format, score range and quality-note facets, all combinable
 - **Open anywhere:** open a book in your system's default reader or reveal it in the file manager
 - **Remembers your library:** reopens the last folder and rescans only files that changed
 - **No dependencies:** a single Python file using only the standard library, with a native window (no browser tab)
@@ -40,7 +49,7 @@ Every release includes `SHA256SUMS.txt`. The Windows and macOS packages bundle P
 - **Linux:** GTK 3 and WebKit2GTK 4.1 with Python bindings (preinstalled on Ubuntu/GNOME;
   otherwise `sudo apt install python3-gi gir1.2-webkit2-4.1`)
 - **macOS:** [`pywebview`](https://pywebview.flowrl.com/) (`pip3 install pywebview`)
-- *Optional:* `pdfinfo` / `pdftotext` from poppler for PDF analysis
+- *Optional:* `pdfinfo` / `pdftotext` / `pdftoppm` from poppler for PDF analysis and preview
   (`sudo apt install poppler-utils` or `brew install poppler`)
 
 ## Install & run
@@ -79,17 +88,23 @@ The score is a heuristic: it checks structure, not scan sharpness.
 
 ## Keyboard
 
-<kbd>↑</kbd> <kbd>↓</kbd> navigate · <kbd>Enter</kbd> open · <kbd>Space</kbd> select · <kbd>F</kbd> favorite · <kbd>/</kbd> search
+<kbd>↑</kbd> <kbd>↓</kbd> navigate · <kbd>Enter</kbd> open · <kbd>Space</kbd> select · <kbd>F</kbd> favorite · <kbd>P</kbd> preview · <kbd>/</kbd> search
+
+In the preview: <kbd>←</kbd> <kbd>→</kbd> previous / next chapter or page · <kbd>Esc</kbd> close
 
 ## Privacy & data
 
-Everything runs on your machine. Settings, the metadata cache, tags and favorites live in
+Everything runs on your machine. Settings, the metadata cache, tags, favorites, reading status and metadata fixes live in
 `~/.config/kitaplik/` (`config.json`, `kitaplik.db`). Kitaplık never modifies, moves or uploads your books.
-Tags and favorites are linked to each file's path inside the library folder, so renaming or moving a
-file outside Kitaplık drops its tags.
+Exports are saved to your Downloads folder.
+Tags, favorites, reading status and metadata fixes are linked to each file's path inside the library folder, so renaming or moving a
+file outside Kitaplık drops them.
 
 The UI talks to a local server bound to `127.0.0.1`. Every request must carry a random per-launch token
 and a matching `Host` header, so other websites open in your browser can't use it.
+
+Book content is untrusted. The preview shows EPUB chapters in a sandboxed frame with a strict Content Security Policy:
+scripts inside a book never run, external resources are not loaded and links to outside sites are disabled.
 
 ## How it works
 
@@ -106,6 +121,9 @@ görmek için hafif bir masaüstü uygulamasıdır. Kitap dosyalarına dokunmaz;
 - Linux'ta kurmak için: `./install-linux.sh` (uygulama menüsünde "Kitaplık" olarak görünür)
 - macOS'ta: `Kitaplik.command` dosyasına çift tıklayın
 - Kurmadan çalıştırmak için: `python3 kitaplik.py`
+
+Kitapların içine hızlıca bakma (önizleme), kopya tespiti, okuma durumu, seriler, künye düzeltme, istatistik ve
+CSV/JSON dışa aktarma da var. Kitaplık bir okuma uygulaması değildir: asıl okuma için kitabı sistemdeki okuyucuda açın.
 
 ## License
 
