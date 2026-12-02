@@ -7,11 +7,16 @@
 <style>
 :root{--bg:#f6f5f2;--panel:#fff;--line:#e3e1db;--text:#22211f;--muted:#76736c;--accent:#2f6f5e;--accent-soft:#e3efea;--hi:#3c8a4a;--mid:#b8862b;--lo:#b54a3c;--sel:#eef4f1}
 @media (prefers-color-scheme:dark){:root{--bg:#161716;--panel:#1f201f;--line:#323331;--text:#e8e6e1;--muted:#9a978f;--accent:#6cbfa5;--accent-soft:#25352f;--hi:#6cc07a;--mid:#d9a94b;--lo:#e07a6b;--sel:#26302c}}
+:root{color-scheme:light dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
 button,input,select{font:inherit;color:inherit}
 button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}
 button:hover{border-color:var(--accent)}
+/* seçme kutuları elle çizilir: WebKitGTK koyu temada yerel kutuyu beyaz zeminle çizip yazıyı görünmez yapıyor */
+select{-webkit-appearance:none;appearance:none;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E") no-repeat right 9px center;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 26px 4px 9px;cursor:pointer}
+select:hover{border-color:var(--accent)}
+select option{background:var(--panel);color:var(--text)}
 button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 @media (prefers-color-scheme:dark){button.primary{color:#0f1a16}}
 input[type=text],input[type=search]{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px;width:100%}
@@ -78,7 +83,7 @@ textarea{width:100%;min-height:54px;resize:vertical;font:inherit;font-size:13px;
 #reader[open]{display:flex}#reader:focus{outline:none}
 .rbar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
 .rbar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
-.rbar select{max-width:34%;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px}
+.rbar select{max-width:34%}
 .rbar input{width:56px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px}
 #rBody{flex:1;min-height:0;display:flex;overflow:hidden;background:var(--bg)}
 #rBody iframe{flex:1;border:0;width:100%;height:100%;background:#fbfaf7}
