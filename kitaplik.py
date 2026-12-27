@@ -29,7 +29,7 @@ from pathlib import Path
 from collections import OrderedDict
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 APP_DIR = Path(__file__).resolve().parent
 # PyInstaller ile paketlendiğinde arayüz dosyaları geçici açma klasöründe durur
