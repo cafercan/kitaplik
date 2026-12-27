@@ -317,16 +317,26 @@ def analyze(root, rel):
 
 # ---------------------------------------------------------------- tarama
 
+def valid_name(name):
+    """Ad UTF-8 olarak yazılabiliyor mu? Disk yanlış karakter kümesiyle bağlıysa (ör. utf8 seçeneği
+    olmayan vfat) Python çözemediği baytları vekil karakterlere çevirir; SQLite ve JSON bunları kabul etmez."""
+    try:
+        name.encode("utf-8")
+        return True
+    except UnicodeEncodeError:
+        return False
+
+
 class Scanner:
     def __init__(self):
         self.lock = threading.Lock()
-        self.state = {"running": False, "done": 0, "total": 0, "root": None}
+        self.state = {"running": False, "done": 0, "total": 0, "root": None, "skipped": 0, "error": ""}
 
     def start(self, root):
         with self.lock:
             if self.state["running"]:
                 return
-            self.state = {"running": True, "done": 0, "total": 0, "root": root}
+            self.state = {"running": True, "done": 0, "total": 0, "root": root, "skipped": 0, "error": ""}
         threading.Thread(target=self._run, args=(root,), daemon=True).start()
 
     def _run(self, root):
@@ -341,6 +351,9 @@ class Scanner:
                         continue
                     # arayüz ve veritabanı her sistemde "/" ayırıcı kullanır
                     rel = os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/")
+                    if not valid_name(rel):
+                        self.state["skipped"] += 1
+                        continue
                     found.add(rel)
                     st = os.stat(os.path.join(d, f))
                     if known.get(rel) != (st.st_size, st.st_mtime):
@@ -359,6 +372,8 @@ class Scanner:
                         con.commit()
             con.commit()
             con.close()
+        except Exception as e:  # sessizce durmasın: arayüz hatayı gösterir
+            self.state["error"] = f"{type(e).__name__}: {e}".encode("utf-8", "replace").decode("utf-8")
         finally:
             self.state["running"] = False
 
@@ -534,6 +549,13 @@ def downloads_dir():
     return d if d.is_dir() else Path.home()
 
 
+def csv_safe(v):
+    """Hesap tablosu programları =, +, -, @ ile başlayan metni formül sayar; başına ' koyarak engeller."""
+    if isinstance(v, str) and (v[:1] in ("\t", "\r", "\n") or v.lstrip()[:1] in ("=", "+", "-", "@")):
+        return "'" + v
+    return v
+
+
 def export_catalog(rows, fmt, folder=None):
     rows = [{k: r[k] for k in EXPORT_COLS} for r in rows]
     folder = Path(folder or downloads_dir())
@@ -545,7 +567,8 @@ def export_catalog(rows, fmt, folder=None):
         w = csv.DictWriter(buf, EXPORT_COLS)
         w.writeheader()
         for r in rows:
-            w.writerow({**r, "tags": "; ".join(r["tags"]), "fav": int(r["fav"])})
+            row = {**r, "tags": "; ".join(r["tags"]), "fav": int(r["fav"])}
+            w.writerow({k: csv_safe(v) for k, v in row.items()})
         out.write_text(buf.getvalue(), encoding="utf-8-sig")  # BOM: Excel Türkçe karakterleri doğru açsın
     return str(out)
 
@@ -633,7 +656,7 @@ class Handler(BaseHTTPRequestHandler):
             path = q.get("path") or self.root() or str(Path.home())
             path = os.path.abspath(os.path.expanduser(path))
             try:
-                dirs = sorted((d.name for d in os.scandir(path) if d.is_dir() and not d.name.startswith(".")), key=str.lower)
+                dirs = sorted((d.name for d in os.scandir(path) if d.is_dir() and not d.name.startswith(".") and valid_name(d.name)), key=str.lower)
             except OSError as e:
                 return self.send({"error": str(e)}, code=400)
             return self.send({"path": path, "parent": os.path.dirname(path), "dirs": dirs})
@@ -914,6 +937,8 @@ def selftest():
         rows = json.loads(call("/api/files"))
         out = export_catalog(rows, "csv", lib)
         assert "Deneme Serisi" in Path(out).read_text(encoding="utf-8-sig"), "dışa aktarma"
+        out = export_catalog([{**rows[0], "title": "=1+1"}], "csv", lib)
+        assert "'=1+1" in Path(out).read_text(encoding="utf-8-sig"), "CSV formülü etkisizleştirilmedi"
         prev = json.loads(call("/api/preview?path=" + quote(f["path"])))
         assert prev["spine"] == [{"href": "Metin/ch 1.xhtml", "title": "Birinci Bölüm"}], prev
         page = call(f"/epub/{prev['key']}/Metin/ch%201.xhtml").decode()

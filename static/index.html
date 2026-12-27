@@ -661,7 +661,13 @@ async function poll() {
     $('#rootPath').textContent = s.root ? (s.root.split('/').filter(Boolean).length > 2 ? '…/' + s.root.split('/').filter(Boolean).slice(-2).join('/') : s.root) : 'Klasör seçilmedi'; $('#rootPath').title = s.root || '';
     if (s.scan.running) { wasRunning = true; $('#progress').textContent = s.scan.total ? `taranıyor ${s.scan.done}/${s.scan.total}` : 'dosyalar listeleniyor…';
       if (s.scan.done && s.scan.done % 500 < 50) await load(); }
-    else { $('#progress').textContent = s.poppler ? '' : 'PDF analizi için poppler kurun'; break; }
+    else {
+      const skip = s.scan.skipped;
+      $('#progress').textContent = s.scan.error ? 'tarama durdu: ' + s.scan.error
+        : skip ? `${skip} dosya atlandı: adı okunamıyor` : s.poppler ? '' : 'PDF analizi için poppler kurun';
+      $('#progress').title = skip ? 'Dosya adları UTF-8 değil. Disk utf8 seçeneği olmadan bağlanmış olabilir (ör. /etc/fstab, vfat için utf8=1).' : '';
+      break;
+    }
     await new Promise(r => setTimeout(r, 700));
   }
   polling = false;
